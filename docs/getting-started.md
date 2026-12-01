@@ -1,12 +1,19 @@
+
 # Getting started
 
-This guide covers installation and the main operations needed to start working with ILOSTAT data in Python.
+The `ilostat` Python package provides convenient access to
+international labour statistics published by the International
+Labour Organization (ILO).
+
+This guide introduces the main functions for discovering,
+retrieving and working with ILOSTAT data.
 
 ## Installation
 
-`ilostat` is available from PyPI and requires Python 3.10 or later.
+The package is available on [PyPI](https://pypi.org/project/ilostat/)
+and requires **Python 3.10 or later**.
 
-Install the latest release with:
+Install the package:
 
 ```bash
 python -m pip install ilostat
@@ -18,33 +25,33 @@ To upgrade an existing installation:
 python -m pip install --upgrade ilostat
 ```
 
-Verify the installation:
+Import the package:
 
 ```python
 import ilostat
-
-print(ilostat.get_toc().head())
 ```
 
-## Retrieve a dataset
+## Choose your data access interface
 
-Use `get_df()` to retrieve an ILOSTAT dataset as a pandas DataFrame:
+The package provides two complementary interfaces.
 
-```python
-import ilostat
+| Interface | Function | Purpose |
+| --- | --- | --- |
+| Bulk data | `get_df()` | Retrieve ILOSTAT datasets using native ILOSTAT conventions |
+| SDMX | `get_sdmx()` | Retrieve data and structural metadata using SDMX conventions |
 
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-)
+Both interfaces integrate with pandas and support local caching.
 
-print(df.head())
-```
+!!! tip "Which interface should I use?"
 
-Dataset identifiers can be found in the ILOSTAT table of contents.
+    Use `get_df()` for general statistical analysis in Python.
 
-## Find available datasets
+    Use `get_sdmx()` when working with SDMX-compatible
+    applications, component identifiers or structural metadata.
 
-Use `get_toc()`:
+## Discover available datasets
+
+Retrieve the ILOSTAT table of contents:
 
 ```python
 toc = ilostat.get_toc()
@@ -52,122 +59,117 @@ toc = ilostat.get_toc()
 print(toc.head())
 ```
 
-The default data segment is `indicator`.
+The table of contents provides information about available
+datasets and their identifiers.
 
-The table of contents is available in English, French, and Spanish:
+By default, the `indicator` data segment is used.
 
-```python
-toc_fr = ilostat.get_toc(
-    lang="fr",
-)
-```
-
-## Filter data
-
-Filters are supplied as a dictionary:
+To retrieve the catalogue in French:
 
 ```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": "FRA",
-        "sex": "SEX_F",
-    },
-)
+toc_fr = ilostat.get_toc(lang="fr")
 ```
 
-Multiple values can be supplied:
+## Retrieve your first dataset
+
+Use `get_df()` with an ILOSTAT dataset identifier:
 
 ```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": [
-            "FRA",
-            "CHE",
-        ],
-        "sex": [
-            "SEX_T",
-            "SEX_F",
-        ],
-    },
-)
+df = ilostat.get_df("UNE_TUNE_SEX_AGE_NB_A")
+
+print(df.head())
 ```
 
-## Filter by time
+The result is a pandas DataFrame, ready for statistical
+analysis, visualization or export.
 
-Use `timefrom` and `timeto` to restrict the time range:
+## Filter observations
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": "FRA",
-        "timefrom": 2020,
-        "timeto": 2025,
-    },
-)
-```
+Restrict observations using the `filters` argument.
 
-ILOSTAT time values remain in their original character representation.
+=== "Single country"
 
-Depending on the dataset frequency, examples include:
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "ref_area": "FRA",
+        },
+    )
+    ```
 
-```text
-2025
-2025Q1
-2025M01
-```
+=== "Multiple countries"
 
-## Codes and labels
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "ref_area": ["FRA", "CHE"],
+        },
+    )
+    ```
 
-By default, `get_df()` returns ILOSTAT codes:
+=== "Country, sex and time"
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="code",
-)
-```
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "ref_area": ["FRA", "CHE"],
+            "sex": "SEX_F",
+            "timefrom": 2020,
+            "timeto": 2025,
+        },
+    )
+    ```
 
-Use `type="both"` to return codes together with their labels:
+Filters can combine multiple dimensions and time restrictions.
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="both",
-)
-```
+For more advanced filtering options, see
+[Data access](data.md).
 
-For example:
+## Work with codes and labels
 
-```text
-ref_area  ref_area.label  sex    sex.label
-FRA       France          SEX_T  Total
-```
+By default, ILOSTAT data are returned using coded dimensions.
 
-Use `type="label"` to return labelled dimensions without their corresponding code columns:
+The `type` argument controls how these dimensions are represented.
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="label",
-)
-```
+=== "Codes"
 
-Classification dimensions also support `type="label_short"` for compact display labels when available.
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="code",
+    )
+    ```
 
-## Languages
+=== "Labels"
 
-Labels are available in:
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="label",
+    )
+    ```
 
-```text
-en    English
-fr    French
-es    Spanish
-```
+=== "Codes and labels"
 
-For example:
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="both",
+    )
+    ```
+
+Labels are available in three languages:
+
+| Language | Code |
+| --- | --- |
+| English | `en` |
+| French | `fr` |
+| Spanish | `es` |
+
+For example, to retrieve French labels:
 
 ```python
 df = ilostat.get_df(
@@ -177,81 +179,40 @@ df = ilostat.get_df(
 )
 ```
 
-## Best-source observations
+## Retrieve multiple datasets
 
-By default, `get_df()` returns ILOSTAT best-source observations:
+The `get_df()` function accepts either a single dataset
+identifier or a collection of dataset identifiers.
 
 ```python
-df = ilostat.get_df(
+dataset_ids = [
     "UNE_TUNE_SEX_AGE_NB_A",
-    best_source="yes",
-)
+    "UNE_DEAP_SEX_AGE_RT_A",
+]
+
+df = ilostat.get_df(dataset_ids)
 ```
 
-Available options are:
+Dataset identifiers can be discovered using `get_toc()`.
 
-```text
-yes    best-source observations
-no     non-best-source observations
-all    all observations
-```
+## Explore dictionaries and metadata
 
-To retrieve all sources:
+ILOSTAT provides dictionaries describing the codes used
+in its datasets.
+
+### Dictionaries
 
 ```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    best_source="all",
-)
-```
+countries = ilostat.get_dic("ref_area")
+sex = ilostat.get_dic("sex")
 
-## Observation notes
-
-Observation notes are automatically labelled when `type="both"` or `type="label"` is requested.
-
-This includes:
-
-```text
-note_classif
-note_indicator
-note_source
-```
-
-Observations containing multiple note codes are resolved to their corresponding note labels.
-
-## Retrieve dictionaries
-
-Use `get_dic()` to retrieve an ILOSTAT dictionary:
-
-```python
-sex = ilostat.get_dic(
-    "sex",
-)
-
+print(countries.head())
 print(sex.head())
 ```
 
-For example:
+Dictionaries support the same three languages.
 
-```text
-sex    sex.label
-SEX_T  Total
-SEX_M  Male
-SEX_F  Female
-```
-
-Dictionary labels are also available in English, French, and Spanish:
-
-```python
-sex_fr = ilostat.get_dic(
-    "sex",
-    lang="fr",
-)
-```
-
-## Dataset metadata
-
-Retrieve dataset metadata with:
+### Dataset metadata
 
 ```python
 metadata = ilostat.get_metadata(
@@ -259,7 +220,7 @@ metadata = ilostat.get_metadata(
 )
 ```
 
-Dataset-specific dictionaries are available with:
+### Dataset-specific dictionaries
 
 ```python
 dictionary = ilostat.get_dataset_dic(
@@ -267,51 +228,72 @@ dictionary = ilostat.get_dataset_dic(
 )
 ```
 
-## SDMX-style access
+## Access data using SDMX
 
-Use `get_sdmx()` to work with SDMX component names:
+The `get_sdmx()` function uses SDMX component identifiers.
+
+=== "Data"
+
+    ```python
+    df = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "REF_AREA": "FRA",
+            "SEX": "SEX_F",
+        },
+    )
+
+    print(df.head())
+    ```
+
+=== "Structure"
+
+    ```python
+    structure = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        resource="structure",
+    )
+
+    print(structure)
+    ```
+
+=== "Codelist"
+
+    ```python
+    codelist = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        resource="codelist",
+        component="SEX",
+    )
+
+    print(codelist)
+    ```
+
+=== "Dataflows"
+
+    ```python
+    dataflows = ilostat.get_sdmx(
+        resource="dataflow",
+    )
+
+    print(dataflows)
+    ```
+
+The SDMX interface is described in detail in the
+[SDMX documentation](sdmx/index.md).
+
+## Local caching
+
+Downloaded resources are cached locally to improve
+performance and reduce repeated downloads.
+
+Display the cache location:
 
 ```python
-df = ilostat.get_sdmx(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "REF_AREA": "FRA",
-        "SEX": "SEX_F",
-    },
-)
+print(ilostat.get_cache_dir())
 ```
 
-For example, ILOSTAT dimensions are represented using SDMX-style identifiers such as:
-
-```text
-REF_AREA
-SOURCE
-FREQ
-MEASURE
-SEX
-AGE
-TIME_PERIOD
-OBS_VALUE
-OBS_STATUS
-UNIT_MEASURE
-UNIT_MULT
-```
-
-`get_sdmx()` also provides dataset structures, codelists, and dataflows.
-
-See the SDMX documentation for details.
-
-## Cache
-
-Downloaded resources are cached locally and reused automatically.
-
-Inspect the cache location with:
-
-```python
-ilostat.get_cache_dir()
-```
-
-Force a refresh with:
+Force a resource refresh:
 
 ```python
 df = ilostat.get_df(
@@ -320,18 +302,53 @@ df = ilostat.get_df(
 )
 ```
 
-Clear the cache with:
+For additional cache management options, see
+[Cache management](cache.md).
 
-```python
-ilostat.clean_cache()
-```
+## Export your results
+
+Since data are returned as pandas DataFrames, you can use
+standard pandas methods to export your results.
+
+=== "CSV"
+
+    ```python
+    df.to_csv("ilostat_data.csv", index=False)
+    ```
+
+=== "Parquet"
+
+    ```python
+    df.to_parquet("ilostat_data.parquet", index=False)
+    ```
 
 ## Next steps
 
-Continue with:
+<div class="grid cards" markdown>
 
-- [API reference](reference/api.md)
-- SDMX data access
-- SDMX structures
-- SDMX codelists
-- SDMX dataflows
+- :material-database: **Bulk data access**
+
+    Explore advanced filtering, labels, sources and
+    observation notes.
+
+    [Data access](data.md)
+
+- :material-network: **SDMX**
+
+    Explore SDMX data, structures, codelists and dataflows.
+
+    [SDMX overview](sdmx/index.md)
+
+- :material-harddisk: **Cache management**
+
+    Manage downloaded resources and optimize performance.
+
+    [Cache management](cache.md)
+
+- :material-code-braces: **API reference**
+
+    Consult function signatures, parameters and return types.
+
+    [API reference](reference/api.md)
+
+</div>

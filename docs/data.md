@@ -1,210 +1,65 @@
 # Data access
 
-`ilostat` retrieves ILOSTAT bulk data directly as pandas DataFrames.
+The Bulk API retrieves ILOSTAT datasets as pandas DataFrames
+using native ILOSTAT dataset identifiers and dimension codes.
 
-## Retrieve a dataset
-
-Use `get_df()` with an ILOSTAT dataset identifier:
+Use `get_df()` to retrieve observations, `get_toc()` to discover
+datasets, and `get_dic()` to explore dictionaries.
 
 ```python
 import ilostat
-
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-)
-
-print(df.head())
 ```
 
-Dataset identifiers can be discovered with:
+## Discover datasets
+
+The table of contents provides information about available datasets
+and their identifiers.
 
 ```python
 toc = ilostat.get_toc()
+print(toc.head())
 ```
 
-## Filter data
+### Data segments
 
-Filters are supplied as a dictionary:
+ILOSTAT bulk data can be retrieved by indicator or reference area.
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": "FRA",
-        "sex": "SEX_F",
-    },
-)
-```
+=== "Indicator"
 
-Multiple values can be supplied:
+    ```python
+    toc = ilostat.get_toc(segment="indicator")
+    ```
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": [
-            "FRA",
-            "CHE",
-        ],
-        "sex": [
-            "SEX_T",
-            "SEX_F",
-        ],
-    },
-)
-```
+=== "Reference area"
 
-Partial matching is supported:
+    ```python
+    toc = ilostat.get_toc(segment="ref_area")
+    ```
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "sex": "T",
-    },
-)
-```
+The default segment is `indicator`. The table of contents is
+available in English, French and Spanish.
 
-Use `fixed=False` for regular-expression matching:
+## Retrieve data
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": "FRA|CHE",
-    },
-    fixed=False,
-)
-```
+=== "By indicator"
 
-## Filter by time
+    ```python
+    df = ilostat.get_df("UNE_TUNE_SEX_AGE_NB_A")
+    print(df.head())
+    ```
 
-Use `timefrom` and `timeto`:
+=== "By reference area"
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    filters={
-        "ref_area": "FRA",
-        "timefrom": 2020,
-        "timeto": 2025,
-    },
-)
-```
+    ```python
+    df = ilostat.get_df(
+        "FRA_A",
+        segment="ref_area",
+    )
+    ```
 
-Time values remain in their original ILOSTAT representation, for example:
+### Multiple datasets
 
-```text
-2025
-2025Q1
-2025M01
-```
-
-depending on dataset frequency.
-
-## Codes and labels
-
-By default, `get_df()` returns ILOSTAT codes:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="code",
-)
-```
-
-Use `type="both"` to return codes together with labels:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="both",
-)
-```
-
-For example:
-
-```text
-ref_area  ref_area.label  sex    sex.label
-FRA       France          SEX_T  Total
-```
-
-Use `type="label"` to retain labelled dimensions without their corresponding code columns:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="label",
-)
-```
-
-Classification dimensions also support `type="label_short"` for compact display labels when available.
-
-## Languages
-
-Labels are available in English, French, and Spanish:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    type="both",
-    lang="fr",
-)
-```
-
-Supported language codes are:
-
-```text
-en
-fr
-es
-```
-
-## Observation notes
-
-Observation notes are labelled automatically when `type="both"` or `type="label"` is requested.
-
-This includes:
-
-```text
-note_classif
-note_indicator
-note_source
-```
-
-Observations containing multiple note codes are resolved to their corresponding note labels.
-
-## Best-source observations
-
-By default, `get_df()` returns ILOSTAT best-source observations:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    best_source="yes",
-)
-```
-
-Available options are:
-
-```text
-yes    best-source observations
-no     non-best-source observations
-all    all observations
-```
-
-Retrieve all sources with:
-
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    best_source="all",
-)
-```
-
-## Multiple datasets
-
-Several datasets can be retrieved in one call:
+Several datasets can be retrieved in one call.
 
 ```python
 df = ilostat.get_df(
@@ -221,30 +76,263 @@ df = ilostat.get_df(
 
 The datasets are combined into a single pandas DataFrame.
 
-## Data segments
+## Filter observations
 
-ILOSTAT bulk data can be retrieved by indicator or reference area.
+Supply filters as a dictionary using native ILOSTAT dimension names.
 
-Indicator is the default:
+=== "Single values"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "ref_area": "FRA",
+            "sex": "SEX_F",
+        },
+    )
+    ```
+
+=== "Multiple values"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={
+            "ref_area": ["FRA", "CHE"],
+            "sex": ["SEX_T", "SEX_F"],
+        },
+    )
+    ```
+
+=== "Partial matching"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={"sex": "T"},
+    )
+    ```
+
+=== "Regular expressions"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        filters={"ref_area": "FRA|CHE"},
+        fixed=False,
+    )
+    ```
+
+The `fixed` parameter defaults to `True`. Set `fixed=False`
+to use regular-expression matching.
+
+!!! tip "Dimension codes"
+
+    Consult the ILOSTAT dictionaries before constructing filters.
+    Use complete dimension codes when you want to avoid unintended
+    partial matches.
+
+### Filter by time
+
+Use `timefrom` and `timeto` within the filters dictionary.
 
 ```python
 df = ilostat.get_df(
     "UNE_TUNE_SEX_AGE_NB_A",
+    filters={
+        "ref_area": "FRA",
+        "timefrom": 2020,
+        "timeto": 2025,
+    },
 )
 ```
 
-Reference-area datasets can be retrieved with:
+Time values remain in their original ILOSTAT representation.
+
+| Frequency | Example |
+| --- | --- |
+| Annual | `2025` |
+| Quarterly | `2025Q1` |
+| Monthly | `2025M01` |
+
+## Codes and labels
+
+The `type` argument controls the representation of coded dimensions.
+
+| Value | Description |
+| --- | --- |
+| `code` | Return codes (default) |
+| `label` | Return labelled dimensions without their corresponding code columns |
+| `both` | Return codes together with their labels |
+
+=== "Codes"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="code",
+    )
+    ```
+
+=== "Labels"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="label",
+    )
+    ```
+
+=== "Codes and labels"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        type="both",
+    )
+    ```
+
+An illustrative result with `type="both"`:
+
+| ref_area | ref_area.label | sex | sex.label |
+| --- | --- | --- | --- |
+| FRA | France | SEX_T | Total |
+
+### Languages
+
+| Code | Language |
+| --- | --- |
+| `en` | English (default) |
+| `fr` | French |
+| `es` | Spanish |
 
 ```python
 df = ilostat.get_df(
-    "FRA_A",
-    segment="ref_area",
+    "UNE_TUNE_SEX_AGE_NB_A",
+    type="both",
+    lang="fr",
 )
+```
+
+### Observation notes
+
+Observation notes are labelled automatically when `type="both"`
+or `type="label"` is requested.
+
+| Field | Description |
+| --- | --- |
+| `note_classif` | Classification notes |
+| `note_indicator` | Indicator notes |
+| `note_source` | Source notes |
+
+Observations containing multiple note codes are resolved to their
+corresponding note labels.
+
+## Best-source observations
+
+The `best_source` argument controls source selection.
+
+| Value | Description |
+| --- | --- |
+| `yes` | Best-source observations (default) |
+| `no` | Non-best-source observations |
+| `all` | All observations |
+
+```python
+df = ilostat.get_df(
+    "UNE_TUNE_SEX_AGE_NB_A",
+    best_source="all",
+)
+```
+
+!!! note "Multiple sources"
+
+    When retrieving all sources, consider the source dimension
+    before aggregating observations or comparing series.
+
+## Dictionaries and metadata
+
+### Dictionaries
+
+Use `get_dic()` to retrieve the codes and labels associated
+with ILOSTAT dimensions.
+
+```python
+countries = ilostat.get_dic("ref_area")
+sex = ilostat.get_dic("sex", lang="fr")
+
+print(countries.head())
+print(sex.head())
+```
+
+### Dataset metadata
+
+```python
+metadata = ilostat.get_metadata("UNE_TUNE_SEX_AGE_NB_A")
+```
+
+### Dataset-specific dictionaries
+
+```python
+dictionary = ilostat.get_dataset_dic("UNE_TUNE_SEX_AGE_NB_A")
+```
+
+## Local caching and performance
+
+Downloaded resources are cached locally and reused automatically.
+
+Use the `filters` argument to request the observations needed
+for your analysis rather than filtering the returned DataFrame
+as a separate step.
+
+For normal use, retain the default `refresh=False`. To force
+a resource refresh:
+
+```python
+df = ilostat.get_df(
+    "UNE_TUNE_SEX_AGE_NB_A",
+    refresh=True,
+)
+```
+
+Inspect the cache location:
+
+```python
+print(ilostat.get_cache_dir())
+```
+
+See [Cache management](cache.md) for additional options.
+
+## Complete example
+
+Retrieve female unemployment observations for France and Switzerland,
+with English codes and labels, over a selected period.
+
+```python
+import ilostat
+
+df = ilostat.get_df(
+    "UNE_TUNE_SEX_AGE_NB_A",
+    filters={
+        "ref_area": ["FRA", "CHE"],
+        "sex": "SEX_F",
+        "timefrom": 2020,
+        "timeto": 2025,
+    },
+    type="both",
+    lang="en",
+    best_source="yes",
+)
+
+print(df.head())
+
+df.to_parquet("ilostat_unemployment.parquet", index=False)
 ```
 
 ## SDMX-style data access
 
-For SDMX component names, use `get_sdmx()`:
+Use `get_sdmx()` when working with SDMX component identifiers
+instead of native ILOSTAT dimension names.
 
 ```python
 df = ilostat.get_sdmx(
@@ -257,4 +345,10 @@ df = ilostat.get_sdmx(
 )
 ```
 
-See the [SDMX documentation](sdmx/index.md) for structures, codelists, and dataflows.
+See the [SDMX overview](sdmx/index.md) for data access,
+structures, codelists and dataflows.
+
+## API reference
+
+For complete function signatures and parameters, see the
+[API reference](reference/api.md).

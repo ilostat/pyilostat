@@ -102,8 +102,9 @@ df = ilostat.get_df(
     lang="fr",
 )
 ```
-
 ## SDMX resources
+
+The `get_sdmx()` function provides access to SDMX data and structural metadata from ILOSTAT.
 
 ### Dataset structure
 
@@ -115,4 +116,66 @@ structure = ilostat.get_sdmx(
     resource="structure",
 )
 
-print(struct
+print(structure)
+```
+
+See the [Structures documentation](sdmx/structure.md) for more details.
+
+### Codelists
+
+Access the classifications and codes associated with SDMX datasets.
+
+See the [Codelists documentation](sdmx/codelist.md).
+
+### Dataflows
+
+Discover the datasets available through the ILOSTAT SDMX interface.
+
+See the [Dataflows documentation](sdmx/dataflow.md).
+
+---
+
+## Further documentation
+
+<div class="grid cards" markdown>
+
+- :material-rocket-launch: **Getting started**
+
+    Installation and first steps.
+
+    [Getting started](getting-started.md)
+
+- :material-database: **Bulk API**
+
+    Retrieve ILOSTAT data, dictionaries and catalogues.
+
+    [Data access](data.md)
+
+- :material-network: **SDMX API**
+
+    Access SDMX data and structural metadata.
+
+    [SDMX overview](sdmx/index.md)
+
+- :material-harddisk: **Cache management**
+
+    Improve performance through local caching.
+
+    [Cache management](cache.md)
+
+- :material-code-braces: **API reference**
+
+    Explore the available Python functions and parameters.
+
+    [API reference](reference/api.md)
+
+</div>
+
+---
+
+## Resources
+
+- [ILOSTAT website](https://ilostat.ilo.org/)
+- [Python package on PyPI](https://pypi.org/project/ilostat/)
+- [GitHub repository](https://github.com/ilostat/pyilostat)
+- [Report an issue](https://github.com/ilostat/pyilostat/issues)

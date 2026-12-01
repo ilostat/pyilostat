@@ -2,7 +2,7 @@
 
 Use `resource="codelist"` to retrieve the codelist associated with a coded dataset component.
 
-## DataFrame
+## Retrieve a codelist
 
 ```python
 import ilostat
@@ -18,13 +18,16 @@ print(age.head())
 
 Codelist DataFrames use normalized component names:
 
-```text
-age                  age.label
-AGE_YTHADULT_YGE15   Age (Youth, adults): 15+
-AGE_YTHADULT_Y15-64  Age (Youth, adults): 15-64
-```
+| age | age.label |
+| --- | --- |
+| `AGE_YTHADULT_YGE15` | Age (Youth, adults): 15+ |
+| `AGE_YTHADULT_Y15-64` | Age (Youth, adults): 15-64 |
 
 The applicable codelist is determined automatically from the dataset structure.
+
+!!! tip "Find the correct component"
+
+    Inspect the [dataset structure](structure.md) before requesting a codelist. Use its SDMX component identifier, rather than the underlying native ILOSTAT classification column name.
 
 ## Other components
 
@@ -59,26 +62,37 @@ age_fr = ilostat.get_sdmx(
 )
 ```
 
-## SDMX-ML 3.1
+## Serialization formats
 
-```python
-xml = ilostat.get_sdmx(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    resource="codelist",
-    component="AGE",
-    format="sdmx-ml",
-)
-```
+The structural resource can also be returned in a standardized exchange format.
 
-## SDMX-JSON 2.1
+=== "SDMX-ML 3.1"
 
-```python
-json_text = ilostat.get_sdmx(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    resource="codelist",
-    component="AGE",
-    format="sdmx-json",
-)
-```
+    ```python
+    xml = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        resource="codelist",
+        component="AGE",
+        format="sdmx-ml",
+    )
+    ```
+
+=== "SDMX-JSON 2.1"
+
+    ```python
+    json_text = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        resource="codelist",
+        component="AGE",
+        format="sdmx-json",
+    )
+    ```
 
 SDMX-ML and SDMX-JSON codelist outputs are validated during package testing against the official SDMX schemas.
+
+## Related documentation
+
+- [SDMX overview](index.md)
+- [Structures](structure.md)
+- [Dataflows](dataflow.md)
+- [Bulk dictionaries and data access](../data.md)

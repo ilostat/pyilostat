@@ -9,9 +9,14 @@ theme:
   name: material
   logo: assets/images/ilo-logo-white.png
   features:
-    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
     - navigation.top
+    - navigation.footer
     - content.code.copy
+    - search.suggest
+    - search.highlight
+    - toc.follow
     
 extra_css:
   - stylesheets/extra.css

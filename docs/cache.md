@@ -1,123 +1,173 @@
 # Cache
 
-`ilostat` caches downloaded data and metadata locally to avoid repeatedly downloading the same resources.
+The `ilostat` package caches downloaded data and metadata locally to avoid repeatedly downloading the same resources. The cache persists across Python sessions and is available to both the Bulk and SDMX interfaces.
 
-## Default cache
+## Default cache location
 
-No cache configuration is required:
+No cache configuration is required. When `cache_dir` is not specified, the package uses the operating system's standard user cache location.
 
 ```python
 import ilostat
 
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-)
+df = ilostat.get_df("UNE_TUNE_SEX_AGE_NB_A")
 ```
 
-When `cache_dir` is not specified, `ilostat` uses the operating system's standard user cache location.
-
-Inspect the location with:
+Inspect the cache location:
 
 ```python
-ilostat.get_cache_dir()
+print(ilostat.get_cache_dir())
 ```
-
-The cache is persistent and can be reused by later Python sessions.
 
 ## Custom cache directory
 
-Specify a custom cache with `cache_dir`:
+Use `cache_dir` to specify an alternative location.
+
+=== "Windows"
+
+    ```python
+    from pathlib import Path
+
+    cache = Path("C:/Temp/ilostat_cache")
+    ```
+
+=== "Cross-platform"
+
+    ```python
+    from pathlib import Path
+
+    cache = Path.home() / "ilostat_cache"
+    ```
+
+Use the selected directory when retrieving resources:
+
+=== "Bulk data"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        cache_dir=cache,
+    )
+    ```
+
+=== "SDMX structure"
+
+    ```python
+    structure = ilostat.get_sdmx(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        resource="structure",
+        cache_dir=cache,
+    )
+    ```
+
+Inspect the custom location:
 
 ```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    cache_dir="D:/ilostat_cache",
-)
+print(ilostat.get_cache_dir(cache))
 ```
 
-The same cache can be used by SDMX operations:
+!!! tip "Local storage"
 
-```python
-structure = ilostat.get_sdmx(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    resource="structure",
-    cache_dir="D:/ilostat_cache",
-)
-```
+    Prefer a writable local directory, particularly when working with a
+    project stored on a shared network drive. This can reduce filesystem
+    overhead and avoid network-share permission issues.
 
-Inspect a custom cache location with:
+## Cache version management
 
-```python
-ilostat.get_cache_dir(
-    "D:/ilostat_cache",
-)
-```
+Dataset-specific cached resources are versioned using the ILOSTAT
+`last.update` timestamp.
 
-## Cache versions
+The cache lifecycle is:
 
-Dataset-specific cached resources are versioned using the ILOSTAT `last.update` timestamp.
+1. Determine the resource version using the relevant metadata.
+2. Reuse the current version if it is already cached.
+3. Otherwise, download the required version.
+4. Remove obsolete cached versions of the same resource when a newer version is downloaded.
 
-When the current version is already cached, it can be reused without downloading the resource again.
-
-When a newer version is downloaded, obsolete cached versions of the same resource are removed automatically.
+Cached resources are not automatically deleted when a Python session ends.
 
 ## Refresh resources
 
-Use `refresh=True` to force a refresh of the relevant metadata before checking cached resources:
+Use `refresh=True` to refresh the relevant metadata before checking cached dataset resources.
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    refresh=True,
-)
-```
+=== "Default cache"
 
-The option can also be used with a custom cache:
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        refresh=True,
+    )
+    ```
 
-```python
-df = ilostat.get_df(
-    "UNE_TUNE_SEX_AGE_NB_A",
-    cache_dir="D:/ilostat_cache",
-    refresh=True,
-)
-```
+=== "Custom cache"
+
+    ```python
+    df = ilostat.get_df(
+        "UNE_TUNE_SEX_AGE_NB_A",
+        cache_dir=cache,
+        refresh=True,
+    )
+    ```
+
+!!! note "Refresh versus deletion"
+
+    Refreshing metadata is not the same as deleting cached files.
+    A current cached dataset version can still be reused after the metadata check.
+    Use `clean_cache()` when you need to remove cached resources.
 
 ## Dataflow update information
 
-The SDMX Dataflow catalogue exposes the ILOSTAT `LAST_UPDATE` value:
+The SDMX dataflow catalogue exposes the ILOSTAT `LAST_UPDATE` value.
 
 ```python
-dataflows = ilostat.get_sdmx(
-    resource="dataflow",
-)
+dataflows = ilostat.get_sdmx(resource="dataflow")
+
+print(dataflows[["DATAFLOW_ID", "DATAFLOW_NAME", "LAST_UPDATE"]].head())
 ```
 
-The result includes:
+| Column | Description |
+| --- | --- |
+| `DATAFLOW_ID` | Dataflow identifier |
+| `DATAFLOW_NAME` | Dataflow name |
+| `LAST_UPDATE` | ILOSTAT update information |
 
-```text
-DATAFLOW_ID
-DATAFLOW_NAME
-LAST_UPDATE
-```
+This information can be used to identify datasets that have changed since a previous retrieval.
 
-This can be used to identify datasets that have changed since a previous retrieval.
+See [SDMX dataflows](sdmx/dataflow.md) for more information.
 
 ## Clear the cache
 
-Cached files are not automatically deleted when a Python session ends.
+Use `clean_cache()` to remove cached files and empty subdirectories while preserving the cache root directory.
 
-Clear the default cache with:
+=== "Default cache"
 
-```python
-ilostat.clean_cache()
-```
+    ```python
+    ilostat.clean_cache()
+    ```
 
-Clear a custom cache with:
+=== "Custom cache"
 
-```python
-ilostat.clean_cache(
-    cache_dir="D:/ilostat_cache",
-)
-```
+    ```python
+    ilostat.clean_cache(cache_dir=cache)
+    ```
 
-`clean_cache()` removes cached files and empty subdirectories while preserving the cache root directory.
+!!! warning "Cache cleaning"
+
+    Check the cache location before cleaning it. Use a dedicated cache
+    directory rather than a directory containing unrelated files.
+    Subsequent requests may need to download resources again.
+
+## Recommended usage
+
+| Situation | Recommendation |
+| --- | --- |
+| Routine analysis | Use the default cache |
+| Project on a shared drive | Prefer a writable local cache |
+| Check for updated datasets | Use `refresh=True` |
+| Inspect dataset update information | Retrieve the SDMX dataflow catalogue |
+| Reclaim cache storage | Use `clean_cache()` |
+
+## Further documentation
+
+- [Data access](data.md)
+- [SDMX overview](sdmx/index.md)
+- [API reference](reference/api.md)

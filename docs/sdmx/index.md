@@ -1,8 +1,25 @@
-# SDMX
+# SDMX overview
 
 `ilostat` provides an SDMX-oriented interface to ILOSTAT through `get_sdmx()`.
 
-## Data
+## Resources and workflow
+
+Use the `resource` argument to select the information you need.
+
+| Resource | Purpose | Dataset identifier |
+| --- | --- | --- |
+| `dataflow` | Discover available datasets | Optional |
+| `structure` | Inspect dataset components | Required |
+| `codelist` | Retrieve codes and labels for a component | Required |
+| `data` | Retrieve statistical observations | Required |
+
+A typical workflow is to discover a dataset, inspect its structure, retrieve the relevant codelists, and then retrieve filtered observations.
+
+!!! tip "Bulk data or SDMX?"
+
+    Use [Bulk data access](../data.md) for native ILOSTAT dimension names and the SDMX interface when working with SDMX component identifiers or structural metadata.
+
+## Data access
 
 Retrieve data using SDMX component identifiers:
 
@@ -19,34 +36,27 @@ df = ilostat.get_sdmx(
 )
 ```
 
-Typical SDMX components include:
+### Component identifiers
 
-```text
-REF_AREA
-SOURCE
-FREQ
-MEASURE
-SEX
-AGE
-TIME_PERIOD
-OBS_VALUE
-OBS_STATUS
-UNIT_MEASURE
-UNIT_MULT
-```
+Typical components include:
+
+| Component | Description |
+| --- | --- |
+| `REF_AREA` | Reference area |
+| `SOURCE` | Source |
+| `FREQ` | Frequency |
+| `MEASURE` | Measure |
+| `SEX` | Sex |
+| `AGE` | Age classification, where applicable |
+| `TIME_PERIOD` | Time period |
+| `OBS_VALUE` | Observation value |
+| `OBS_STATUS` | Observation status |
+| `UNIT_MEASURE` | Unit of measure |
+| `UNIT_MULT` | Unit multiplier |
 
 Classification dimensions are derived from dataset metadata. For example, an ILOSTAT `classif1` dimension representing age is exposed as `AGE`.
 
-## Resources
-
-`get_sdmx()` currently supports:
-
-```text
-data
-structure
-codelist
-dataflow
-```
+## Structural metadata
 
 ### Structure
 
@@ -81,7 +91,17 @@ dataflows = ilostat.get_sdmx(
 
 See [Dataflows](dataflow.md).
 
-## Formats
+## Supported formats
+
+| Resource | `dataframe` | `sdmx-ml` | `sdmx-json` |
+| --- | --- | --- | --- |
+| Data | Yes | Not documented | Not documented |
+| Structure | Yes | Yes | Yes |
+| Codelist | Yes | Yes | Yes |
+| Dataflow | Yes | Yes | Yes |
+
+The formal serialization formats described here apply to structural metadata, not observation data.
+
 
 The default format is a pandas DataFrame:
 
@@ -120,10 +140,38 @@ structure = ilostat.get_sdmx(
 )
 ```
 
-Supported codes are:
+| Language | Code |
+| --- | --- |
+| English | `en` |
+| French | `fr` |
+| Spanish | `es` |
 
-```text
-en
-fr
-es
-```
+## Next steps
+
+<div class="grid cards" markdown>
+
+- :material-network: **Structures**
+
+    Inspect dataset components and their representations.
+
+    [Structures](structure.md)
+
+- :material-book-open: **Codelists**
+
+    Explore component codes and labels.
+
+    [Codelists](codelist.md)
+
+- :material-database: **Dataflows**
+
+    Discover datasets and update information.
+
+    [Dataflows](dataflow.md)
+
+- :material-code-braces: **API reference**
+
+    Consult the public function signatures.
+
+    [API reference](../reference/api.md)
+
+</div>
